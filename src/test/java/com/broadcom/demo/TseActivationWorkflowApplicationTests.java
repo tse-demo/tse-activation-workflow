@@ -1,0 +1,12 @@
+package com.broadcom.demo;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class TseActivationWorkflowApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+}
