@@ -88,9 +88,9 @@ header "Preparing — Resetting app to Spring Boot 2.7.3 baseline"
 
 talking_point "First, resetting the demo app to its original state so we always start from the same baseline."
 
-echo -e "  ${BLUE}\$${RESET} ${BOLD}./scripts/demo-reset.sh${RESET}"
+echo -e "  ${BLUE}\$${RESET} ${BOLD}./scripts/spring_app-upgrade-demo-reset.sh${RESET}"
 echo ""
-"$(dirname "$0")/demo-reset.sh"
+"$(dirname "$0")/spring_app-upgrade-demo-reset.sh"
 
 success "App is at Spring Boot 2.7.3 / Java 11 — ready."
 pause

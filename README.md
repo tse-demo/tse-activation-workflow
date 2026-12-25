@@ -83,7 +83,7 @@ The script covers all 6 steps automatically:
 
 ### Manual step-by-step
 
-If you prefer to run commands yourself (reset is not automatic here — run `./scripts/demo-reset.sh` first):
+If you prefer to run commands yourself (reset is not automatic here — run `./scripts/spring_app-upgrade-demo-reset.sh` first):
 
 **Show the upgrade plan:**
 
@@ -128,7 +128,7 @@ tse-activation-workflow/
 ├── pom.xml                          # Spring Boot 2.7.3 + tanzu-spring-maven-plugin
 ├── scripts/
 │   ├── spring_app-upgrade-demo.sh                      # Interactive demo — runs all steps with prompts
-│   └── demo-reset.sh                # Reset app to 2.7.3 baseline before each demo
+│   └── spring_app-upgrade-demo-reset.sh                # Reset app to 2.7.3 baseline before each demo
 ├── src/
 │   └── main/
 │       ├── java/com/broadcom/demo/
@@ -170,7 +170,7 @@ All Maven artifacts — including the commercial upgrade recipes and the advisor
 
 ```bash
 # One command — restores pom.xml and source files to 2.7.3 baseline
-./scripts/demo-reset.sh
+./scripts/spring_app-upgrade-demo-reset.sh
 
 # Optional: close the PR created during the demo
 gh pr close <pr-number> --delete-branch
