@@ -45,10 +45,11 @@ The app intentionally uses `javax.validation.*` and `javax.servlet.*` imports so
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [Developer Setup Guide](docs/setup-guide.md) | Configure Maven, add the plugin, run upgrades, create PRs — with CLI alternative |
-| [Live Demo Script](docs/demo-steps.md) | Step-by-step demo walkthrough with talking points and recovery tips |
+| Document | Persona | Description |
+|----------|---------|-------------|
+| [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md) | Platform Admin | Configure Artifactory to proxy the TrueSource Spring Enterprise registries — prerequisite for the developer workflow |
+| [Developer Setup Guide](docs/setup-guide.md) | Developer | Configure Maven, add the plugin, run upgrades, create PRs — with CLI alternative |
+| [Live Demo Script](docs/demo-steps.md) | Presenter | Step-by-step demo walkthrough with talking points and recovery tips |
 
 ---
 
@@ -58,7 +59,7 @@ The app intentionally uses `javax.validation.*` and `javax.servlet.*` imports so
 
 | Requirement | Who sets it up |
 |-------------|---------------|
-| JFrog Artifactory with Spring Enterprise mirror | Platform / admin team |
+| JFrog Artifactory with TrueSource Spring Enterprise registry mirror | Platform / admin team — see [Platform Guide](docs/artifactory-setup-guide.md) |
 | `~/.m2/settings.xml` pointing to Artifactory | Developer (one-time) |
 | GitHub PAT with `repo` scope (optional — for PR creation) | Developer |
 
