@@ -43,7 +43,22 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>com.vmware.tanzu.spring</groupId>
+                <artifactId>tanzu-spring-maven-plugin</artifactId>
+                <version>1.0.2</version>
+            </plugin>
         </plugins>
     </build>
+
+    <pluginRepositories>
+        <pluginRepository>
+            <id>company-artifactory</id>
+            <name>Artifactory Maven Virtual</name>
+            <url>http://repo.pvelab.acc.broadcom.net/artifactory/maven-virtual/</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+    </pluginRepositories>
 
 </project>
