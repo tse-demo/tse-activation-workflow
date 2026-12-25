@@ -1,14 +1,33 @@
 #!/bin/bash
 set -e
 
-echo "Resetting demo app to Spring Boot 2.7.3 baseline..."
+BOLD="\033[1m"
+GREEN="\033[1;32m"
+DIM="\033[2m"
+RESET="\033[0m"
 
+echo ""
+echo -e "  ${BOLD}Resetting demo app to Spring Boot 2.7.3 baseline...${RESET}"
+echo ""
+
+echo -e "  ${DIM}→ Restoring pom.xml and source files from demo-start tag...${RESET}"
 git checkout demo-start -- pom.xml src/
 
-rm -rf licenses*/ target/
+LICENSE_DIRS=$(ls -d licenses*/ 2>/dev/null | wc -l | tr -d ' ')
+if [ "$LICENSE_DIRS" -gt 0 ]; then
+  echo -e "  ${DIM}→ Removing $LICENSE_DIRS advisor license temp director(ies)...${RESET}"
+  rm -rf licenses*/
+fi
 
-echo "Done. App is back to Spring Boot 2.7.3 (Java 11) — ready to demo."
+if [ -d target/ ]; then
+  echo -e "  ${DIM}→ Removing target/ build directory...${RESET}"
+  rm -rf target/
+fi
+
 echo ""
-echo "Next steps:"
-echo "  mvn tanzu-spring:advisor -Dcommand='upgrade-plan get'"
-echo "  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'"
+echo -e "  ${GREEN}✅  Done. App is back to Spring Boot 2.7.3 (Java 11) — ready to demo.${RESET}"
+echo ""
+echo -e "  ${DIM}Next steps:${RESET}"
+echo -e "  ${DIM}  mvn tanzu-spring:advisor -Dcommand='upgrade-plan get'${RESET}"
+echo -e "  ${DIM}  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'${RESET}"
+echo ""
