@@ -11,6 +11,8 @@ echo -e "  ${BOLD}Resetting demo app to Spring Boot 2.7.3 baseline...${RESET}"
 echo ""
 
 echo -e "  ${DIM}→ Restoring pom.xml and source files from demo-start tag...${RESET}"
+git checkout main 2>/dev/null || true
+git branch -D upgrade/spring-boot-4x 2>/dev/null && echo -e "  ${DIM}→ Removed upgrade/spring-boot-4x branch...${RESET}" || true
 git checkout demo-start -- pom.xml src/
 
 LICENSE_DIRS=$(ls -d licenses*/ 2>/dev/null | wc -l | tr -d ' ')

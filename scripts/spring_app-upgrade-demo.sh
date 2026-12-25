@@ -201,55 +201,58 @@ talking_point "Every javax.validation, javax.servlet import rewritten to jakarta
 success "Spring Boot 3.0.x applied. Source code fully migrated to Jakarta EE."
 pause
 
-# ─── Step 5: Apply remaining + PR ─────────────────────────────────────────────
-header "Step 6 of 7 — Apply Remaining Steps + Open a GitHub PR"
+# ─── Step 6: Apply remaining steps + create branch ───────────────────────────
+header "Step 6 of 7 — Apply Remaining Steps + Create Upgrade Branch"
 
-talking_point "Now apply all remaining upgrade steps and open a Pull Request automatically. The --push flag creates the branch, pushes to GitHub, and opens the PR directly via the GitHub API — no gh CLI needed."
+talking_point "Now apply all remaining upgrade steps. We'll create a git branch with all the changes — so the customer can see a real branch diff. If a GitHub remote and token are configured, we push and open a PR automatically."
 
-# Always run with --push so the PR creation attempt (success or auth error) is visible
+# Apply remaining steps without --push (reliable regardless of GitHub setup)
+show_then_run_mvn "Apply remaining upgrade steps (3 through 9)" \
+  "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --squash=8'"
+
+# Create a branch from the current changes
+BRANCH="upgrade/spring-boot-4x"
 echo ""
-echo -e "  ${DIM}# Advisor opens the PR directly via GitHub API using GIT_TOKEN_FOR_PRS${RESET}"
-echo -e "  ${BLUE}\$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'${RESET}"
+show_then_run "Create upgrade branch and commit all changes" \
+  "git checkout -b $BRANCH && git add -A && git commit -m 'chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor'"
+
 echo ""
+show_then_run "Show the upgrade branch summary" \
+  "git --no-pager log main..$BRANCH --oneline"
 
-if [ -z "$GIT_TOKEN_FOR_PRS" ]; then
-  echo -e "  ${YELLOW}  ⚠️  GIT_TOKEN_FOR_PRS is not set — advisor will show an auth error below${RESET}"
-  echo -e "  ${DIM}     (this is expected — it shows the advisor is trying to open the PR)${RESET}"
-  echo ""
-fi
+echo ""
+show_then_run "Show all files changed across the full upgrade" \
+  "git --no-pager diff --stat main..$BRANCH"
 
-echo -e "  ${DIM}  Press ENTER to run ▶ (full advisor output streams live — including PR URL or auth error)${RESET}"
-read -r
-echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
-
-# Capture full output — no filtering so PR URL and auth errors are always visible
-ADVISOR_OUT=$(mktemp)
-set +e
-mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8' 2>&1 \
-  | tee "$ADVISOR_OUT" \
-  | grep -v -E "^\[INFO\] Downloading|^\[INFO\] Downloaded|Progress \(|^\[INFO\] Scanning|^\[INFO\] Building tse|^\[INFO\] from pom|^\[INFO\] -{3}|^\[INFO\] [[:space:]]*$" \
-  | sed 's/^\[INFO\] /  /g; s/^\[ERROR\] /  ❌ /g; s/^\[WARNING\] /  ⚠️  /g'
-set -e
-
-echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
 echo ""
 
-# Extract and highlight the PR URL if advisor created one
-PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ "]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
-rm -f "$ADVISOR_OUT"
+# Push and open PR if remote + token are available
+REMOTE_URL=$(git remote get-url origin 2>/dev/null || true)
+if [ -n "$REMOTE_URL" ] && [ -n "$GIT_TOKEN_FOR_PRS" ]; then
+  talking_point "Remote and token are set — pushing branch and opening a PR via the advisor."
+  show_then_run_mvn "Push branch and open GitHub PR" \
+    "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
 
-if [ -n "$PR_URL" ]; then
-  echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
-  echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
-  echo ""
-  success "Upgrade applied. PR is open and ready for team review — no gh CLI needed."
+  ADVISOR_OUT=$(mktemp)
+  git push origin "$BRANCH" 2>&1 | tee "$ADVISOR_OUT"
+  PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ "]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
+  rm -f "$ADVISOR_OUT"
+  if [ -n "$PR_URL" ]; then
+    echo ""
+    echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
+    echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
+    echo ""
+  fi
+  success "Branch pushed and PR opened — ready for team review."
 else
-  echo -e "  ${YELLOW}  ℹ️  No PR was created (token not set or auth failed).${RESET}"
-  echo -e "  ${DIM}     Set the token and re-run to open the PR:${RESET}"
-  echo -e "  ${BLUE}     \$${RESET} export GIT_TOKEN_FOR_PRS=ghp_your_token"
-  echo -e "  ${BLUE}     \$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+  echo -e "  ${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+  echo -e "  ${YELLOW}  ℹ️  Branch created locally. To push and open a PR:${RESET}"
   echo ""
-  success "Upgrade steps applied locally — code is ready for PR."
+  echo -e "  ${BLUE}  \$${RESET} git push origin $BRANCH"
+  echo -e "  ${BLUE}  \$${RESET} export GIT_TOKEN_FOR_PRS=ghp_your_token"
+  echo -e "  ${BLUE}  \$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+  echo ""
+  success "Upgrade branch '$BRANCH' created — all changes committed and ready for review."
 fi
 pause
 
