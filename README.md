@@ -1,10 +1,20 @@
 # TSE Activation Workflow — Spring App Upgrade Demo
 
-> **Persona:** Developer  
+> **Personas:** Platform Admin (Artifactory setup) · Developer (Spring upgrade demo)  
 > **Demo type:** Automated Spring Boot upgrade using Broadcom App Advisor  
-> **Prerequisite:** Platform/admin team has already configured JFrog Artifactory with the Spring Enterprise repository mirror
+> **Flow:** Platform Admin configures Artifactory once → Developer runs upgrade with zero extra tooling
 
-This demo shows how a **developer** upgrades a Spring Boot application from version 2.7.3 to 4.x using the App Advisor Maven plugin — without leaving the Maven workflow, without installing any extra tooling, and with all commercial upgrade recipes served securely from the company's internal Artifactory instance.
+This repo covers two personas. The **platform admin** configures JFrog Artifactory to proxy Broadcom's TrueSource Spring Enterprise registries once for the whole team. The **developer** then upgrades a Spring Boot application from 2.7.3 to 4.x using a single Maven plugin — no Broadcom account, no direct access to `packages.broadcom.com`, no tooling beyond Maven.
+
+---
+
+## Quick Start by Persona
+
+| I am... | Start here |
+|---------|-----------|
+| **Platform Admin** — setting up Artifactory for my team | [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md) |
+| **Developer** — upgrading a Spring Boot app | [Developer Setup Guide](docs/setup-guide.md) then run `./scripts/spring_app-upgrade-demo.sh` |
+| **Presenter** — running the demo live for a customer | [Live Demo Script](docs/demo-steps.md) then run `./scripts/spring_app-upgrade-demo.sh` |
 
 ---
 
@@ -12,8 +22,8 @@ This demo shows how a **developer** upgrades a Spring Boot application from vers
 
 | | |
 |--|--|
-| **Who it's for** | Developers — the person who owns the app and runs the upgrade |
-| **Platform assumption** | Artifactory + Spring Enterprise already set up by the platform team |
+| **Developer persona** | Owns the app and runs the upgrade — no Broadcom account required |
+| **Platform persona** | Configures Artifactory once — developers never touch `packages.broadcom.com` |
 | **Upgrade path** | Spring Boot 2.7.3 (Java 11) → 4.2.x (Java 17), 9 incremental steps |
 | **Key message** | One Maven plugin, zero extra tooling — upgrade runs as a standard `mvn` command |
 
@@ -160,6 +170,7 @@ tse-activation-workflow/
 │       └── resources/
 │           └── application.properties
 └── docs/
+    ├── artifactory-setup-guide.md             # Platform admin guide (Artifactory + TrueSource Spring Enterprise)
     ├── setup-guide.md                         # Developer guide (Maven plugin + CLI)
     └── demo-steps.md                          # Live demo script with talking points
 ```
