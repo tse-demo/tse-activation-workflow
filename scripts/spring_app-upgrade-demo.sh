@@ -205,15 +205,36 @@ if [ -z "$GIT_TOKEN_FOR_PRS" ]; then
   echo -e "  ${BLUE}  \$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'${RESET}"
   echo ""
 else
-  show_then_run_mvn "Apply remaining steps and open a GitHub PR" \
-    "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'"
-
   echo ""
-  show_then_run "List open pull requests" \
-    "gh pr list"
+  if [ -n "$label" ]; then
+    echo -e "  ${DIM}# Apply remaining steps — advisor opens the PR directly via GitHub API${RESET}"
+  fi
+  echo -e "  ${BLUE}\$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'${RESET}"
+  echo ""
+  echo -e "  ${DIM}  Press ENTER to run ▶ (Maven output will stream live below)${RESET}"
+  read -r
+  echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
+
+  # Run and tee to capture PR URL from advisor output
+  ADVISOR_OUT=$(mktemp)
+  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8' 2>&1 \
+    | tee "$ADVISOR_OUT" | mvn_filter
+
+  echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+  echo ""
+
+  # Extract and highlight the PR URL from advisor output
+  PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ ]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
+  rm -f "$ADVISOR_OUT"
+
+  if [ -n "$PR_URL" ]; then
+    echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
+    echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
+    echo ""
+  fi
 fi
 
-success "Upgrade applied. PR is open and ready for team review."
+success "Upgrade applied. PR is open and ready for team review — no gh CLI needed."
 pause
 
 # ─── Step 6: Verify build ─────────────────────────────────────────────────────
