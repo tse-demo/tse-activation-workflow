@@ -221,5 +221,5 @@ echo -e "  ${BLUE}\$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan ge
 echo -e "  ${BLUE}\$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'"
 echo -e "  ${BLUE}\$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
 echo ""
-echo -e "  ${DIM}  Run again:  ./scripts/demo-reset.sh && ./scripts/demo.sh${RESET}"
+echo -e "  ${DIM}  Run again:  ./scripts/spring_app-upgrade-demo.sh${RESET}"
 echo ""

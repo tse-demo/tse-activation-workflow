@@ -64,7 +64,7 @@ Run the full demo in one command. It walks through each step with talking points
 
 ```bash
 export GIT_TOKEN_FOR_PRS=ghp_your_github_pat   # needed for PR creation in Step 5
-./scripts/demo.sh
+./scripts/spring_app-upgrade-demo.sh
 ```
 
 The script covers all 6 steps automatically:
@@ -127,7 +127,7 @@ See [Section 7 — CLI Alternative](docs/setup-guide.md#7-cli-alternative) for i
 tse-activation-workflow/
 ├── pom.xml                          # Spring Boot 2.7.3 + tanzu-spring-maven-plugin
 ├── scripts/
-│   ├── demo.sh                      # Interactive demo — runs all steps with prompts
+│   ├── spring_app-upgrade-demo.sh                      # Interactive demo — runs all steps with prompts
 │   └── demo-reset.sh                # Reset app to 2.7.3 baseline before each demo
 ├── src/
 │   └── main/
@@ -176,5 +176,5 @@ All Maven artifacts — including the commercial upgrade recipes and the advisor
 gh pr close <pr-number> --delete-branch
 
 # Run the demo again from scratch
-./scripts/demo.sh
+./scripts/spring_app-upgrade-demo.sh
 ```
