@@ -83,13 +83,7 @@ The script covers all 6 steps automatically:
 
 ### Manual step-by-step
 
-If you prefer to run commands yourself:
-
-**Before every demo — reset to baseline:**
-
-```bash
-./scripts/demo-reset.sh
-```
+If you prefer to run commands yourself (reset is not automatic here — run `./scripts/demo-reset.sh` first):
 
 **Show the upgrade plan:**
 
