@@ -258,33 +258,73 @@ show_then_run "Show all files changed across the full upgrade" \
 
 echo ""
 
-# Push and open PR if remote + token are available
+# Push branch to remote if origin is configured
 REMOTE_URL=$(git remote get-url origin 2>/dev/null || true)
-if [ -n "$REMOTE_URL" ] && [ -n "$GIT_TOKEN_FOR_PRS" ]; then
-  talking_point "Remote and token are set — pushing branch and opening a PR via the advisor."
-  show_then_run_mvn "Push branch and open GitHub PR" \
-    "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+if [ -n "$REMOTE_URL" ]; then
+  talking_point "Remote origin is configured — pushing branch to GitHub now."
 
-  ADVISOR_OUT=$(mktemp)
-  git push origin "$BRANCH" 2>&1 | tee "$ADVISOR_OUT"
-  PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ "]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
-  rm -f "$ADVISOR_OUT"
-  if [ -n "$PR_URL" ]; then
+  echo ""
+  echo -e "  ${DIM}# Push branch and set upstream in one command${RESET}"
+  echo -e "  ${BLUE}\$${RESET} ${BOLD}git push --set-upstream origin $BRANCH${RESET}"
+  echo ""
+  echo -e "  ${DIM}  Press ENTER to run ▶${RESET}"
+  read -r
+  echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
+  set +e
+  PUSH_ERR=$(git push --set-upstream origin "$BRANCH" 2>&1)
+  PUSH_EXIT=$?
+  echo "$PUSH_ERR"
+  set -e
+  echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+  echo ""
+
+  if [ $PUSH_EXIT -ne 0 ]; then
+    echo -e "  ${RED}  ❌ Push failed:${RESET}"
+    echo -e "  ${DIM}     $PUSH_ERR${RESET}"
     echo ""
-    echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
-    echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
+    echo -e "  ${YELLOW}  To fix and push manually:${RESET}"
     echo ""
+    echo -e "  ${BLUE}  \$${RESET} git push --set-upstream origin $BRANCH"
+    echo ""
+  else
+    success "Branch '$BRANCH' pushed to remote — visible in GitHub."
+
+    # Open PR via advisor if token is set
+    if [ -n "$GIT_TOKEN_FOR_PRS" ]; then
+      talking_point "GitHub token found — opening Pull Request via App Advisor now."
+      show_then_run_mvn "Open PR via App Advisor" \
+        "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+
+      ADVISOR_OUT=$(mktemp)
+      mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push' 2>&1 | tee "$ADVISOR_OUT" | mvn_filter
+      PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ "]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
+      rm -f "$ADVISOR_OUT"
+      if [ -n "$PR_URL" ]; then
+        echo ""
+        echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
+        echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
+        echo ""
+      fi
+      success "PR opened — ready for team review."
+    else
+      echo -e "  ${YELLOW}  ℹ️  Set GIT_TOKEN_FOR_PRS to open a PR automatically:${RESET}"
+      echo ""
+      echo -e "  ${BLUE}  \$${RESET} export GIT_TOKEN_FOR_PRS=ghp_your_token"
+      echo -e "  ${BLUE}  \$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+      echo ""
+      success "Branch pushed — open the PR in GitHub or set token to automate it."
+    fi
   fi
-  success "Branch pushed and PR opened — ready for team review."
 else
   echo -e "  ${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
-  echo -e "  ${YELLOW}  ℹ️  Branch created locally. To push and open a PR:${RESET}"
+  echo -e "  ${YELLOW}  ℹ️  No remote configured. To push and open a PR:${RESET}"
   echo ""
-  echo -e "  ${BLUE}  \$${RESET} git push origin $BRANCH"
+  echo -e "  ${BLUE}  \$${RESET} git remote add origin https://github.com/YOUR_ORG/YOUR_REPO.git"
+  echo -e "  ${BLUE}  \$${RESET} git push --set-upstream origin $BRANCH"
   echo -e "  ${BLUE}  \$${RESET} export GIT_TOKEN_FOR_PRS=ghp_your_token"
   echo -e "  ${BLUE}  \$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
   echo ""
-  success "Upgrade branch '$BRANCH' created — all changes committed and ready for review."
+  success "Upgrade branch '$BRANCH' created locally — all changes committed."
 fi
 pause
 
