@@ -213,8 +213,40 @@ show_then_run_mvn "Apply remaining upgrade steps (3 through 9)" \
 # Create a branch from the current changes
 BRANCH="upgrade/spring-boot-4x"
 echo ""
-show_then_run "Create upgrade branch and commit all changes" \
-  "git checkout -b $BRANCH && git add -A && git commit -m 'chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor'"
+echo ""
+if [ -n "$label" ]; then
+  echo -e "  ${DIM}# Create upgrade branch and commit all changes${RESET}"
+fi
+echo -e "  ${BLUE}\$${RESET} ${BOLD}git checkout -b $BRANCH${RESET}"
+echo -e "  ${BLUE}\$${RESET} ${BOLD}git add -A${RESET}"
+echo -e "  ${BLUE}\$${RESET} ${BOLD}git commit -m 'chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor'${RESET}"
+echo ""
+echo -e "  ${DIM}  Press ENTER to run ▶${RESET}"
+read -r
+echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
+set +e
+GIT_ERR=$(git checkout -b "$BRANCH" 2>&1)
+GIT_EXIT=$?
+set -e
+if [ $GIT_EXIT -ne 0 ]; then
+  echo -e "  ${RED}  ❌ Could not create branch '$BRANCH':${RESET}"
+  echo -e "  ${DIM}     $GIT_ERR${RESET}"
+  echo ""
+  echo -e "  ${YELLOW}  To fix and continue manually:${RESET}"
+  echo ""
+  echo -e "  ${BLUE}  \$${RESET} git branch -D $BRANCH          ${DIM}# delete existing branch if present${RESET}"
+  echo -e "  ${BLUE}  \$${RESET} git checkout -b $BRANCH        ${DIM}# recreate it${RESET}"
+  echo -e "  ${BLUE}  \$${RESET} git add -A"
+  echo -e "  ${BLUE}  \$${RESET} git commit -m 'chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor'"
+  echo ""
+  echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+  echo ""
+  pause
+else
+  git add -A && git commit -m "chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor"
+  echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+  echo ""
+fi
 
 echo ""
 show_then_run "Show the upgrade branch summary" \
