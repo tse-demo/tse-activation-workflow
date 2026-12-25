@@ -1,10 +1,24 @@
-# TSE Activation Workflow — Spring App Upgrade Demo
+# TrueSource Spring Activation Workflow
 
-> **Personas:** Platform Admin (Artifactory setup) · Developer (Spring upgrade demo)  
-> **Demo type:** Automated Spring Boot upgrade using Broadcom App Advisor  
-> **Flow:** Platform Admin configures Artifactory once → Developer runs upgrade with zero extra tooling
+This repo demonstrates the end-to-end TrueSource Spring Enterprise workflow — from platform setup to developer-facing Spring Boot upgrade — using Broadcom App Advisor and JFrog Artifactory.
 
-This repo covers two personas. The **platform admin** configures JFrog Artifactory to proxy Broadcom's TrueSource Spring Enterprise registries once for the whole team. The **developer** then upgrades a Spring Boot application from 2.7.3 to 4.x using a single Maven plugin — no Broadcom account, no direct access to `packages.broadcom.com`, no tooling beyond Maven.
+---
+
+### Platform Admin: Artifactory Integration with TrueSource Spring Enterprise Registry
+
+Configure JFrog Artifactory to proxy Broadcom's commercial Spring Enterprise registries once for the whole team. Developers get access to commercial patch releases and App Advisor upgrade recipes without a Broadcom account or direct access to `packages.broadcom.com`.
+
+> See [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md)
+
+---
+
+### Developer: Spring Boot Upgrade Demo
+
+Upgrade a Spring Boot application from 2.7.3 to 4.x using the App Advisor Maven plugin — no extra tooling, no Broadcom account, all commercial upgrade recipes served from Artifactory. The javax → jakarta migration and each incremental upgrade step are shown live.
+
+> See [Developer Setup Guide](docs/setup-guide.md) · Run `./scripts/spring_app-upgrade-demo.sh`
+
+---
 
 ---
 
