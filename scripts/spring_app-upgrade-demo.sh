@@ -173,7 +173,7 @@ show_then_run_mvn "Apply step 1: Java version upgrade" \
   "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'"
 
 show_then_run "Show what changed" \
-  "git diff pom.xml"
+  "git --no-pager diff pom.xml"
 
 success "Java upgraded from 11 to 17 — ready for Spring Boot 3."
 pause
@@ -188,13 +188,13 @@ show_then_run_mvn "Apply step 2: Spring Boot upgrade + source code migration" \
 
 echo -e "  ${BOLD}Files changed by the upgrade:${RESET}"
 show_then_run "Show changed files" \
-  "git diff HEAD~0 --stat"
+  "git --no-pager diff HEAD~0 --stat"
 
 show_then_run "Show Spring Boot version bump in pom.xml" \
-  "git diff pom.xml"
+  "git --no-pager diff pom.xml"
 
 show_then_run "Show javax → jakarta migration in source files" \
-  "git diff src/"
+  "git --no-pager diff src/"
 
 talking_point "Every javax.validation, javax.servlet import rewritten to jakarta — automatically. This is what would take a developer days to do manually across a large codebase."
 
