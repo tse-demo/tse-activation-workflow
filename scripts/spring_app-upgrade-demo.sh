@@ -206,50 +206,51 @@ header "Step 6 of 7 — Apply Remaining Steps + Open a GitHub PR"
 
 talking_point "Now apply all remaining upgrade steps and open a Pull Request automatically. The --push flag creates the branch, pushes to GitHub, and opens the PR directly via the GitHub API — no gh CLI needed."
 
+# Always run with --push so the PR creation attempt (success or auth error) is visible
+echo ""
+echo -e "  ${DIM}# Advisor opens the PR directly via GitHub API using GIT_TOKEN_FOR_PRS${RESET}"
+echo -e "  ${BLUE}\$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'${RESET}"
+echo ""
+
 if [ -z "$GIT_TOKEN_FOR_PRS" ]; then
-  echo -e "  ${RED}  ⚠️  GIT_TOKEN_FOR_PRS is not set — skipping --push${RESET}"
-  echo -e "  ${DIM}  Set it with: export GIT_TOKEN_FOR_PRS=ghp_your_token${RESET}"
+  echo -e "  ${YELLOW}  ⚠️  GIT_TOKEN_FOR_PRS is not set — advisor will show an auth error below${RESET}"
+  echo -e "  ${DIM}     (this is expected — it shows the advisor is trying to open the PR)${RESET}"
   echo ""
-
-  show_then_run_mvn "Apply remaining upgrade steps (without --push)" \
-    "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --squash=8'"
-
-  echo ""
-  echo -e "  ${DIM}  To open the PR, set the token and run:${RESET}"
-  echo -e "  ${BLUE}  \$${RESET} ${BOLD}export GIT_TOKEN_FOR_PRS=ghp_your_token${RESET}"
-  echo -e "  ${BLUE}  \$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'${RESET}"
-  echo ""
-else
-  echo ""
-  if [ -n "$label" ]; then
-    echo -e "  ${DIM}# Apply remaining steps — advisor opens the PR directly via GitHub API${RESET}"
-  fi
-  echo -e "  ${BLUE}\$${RESET} ${BOLD}mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'${RESET}"
-  echo ""
-  echo -e "  ${DIM}  Press ENTER to run ▶ (Maven output will stream live below)${RESET}"
-  read -r
-  echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
-
-  # Run and tee to capture PR URL from advisor output
-  ADVISOR_OUT=$(mktemp)
-  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8' 2>&1 \
-    | tee "$ADVISOR_OUT" | mvn_filter
-
-  echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
-  echo ""
-
-  # Extract and highlight the PR URL from advisor output
-  PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ ]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
-  rm -f "$ADVISOR_OUT"
-
-  if [ -n "$PR_URL" ]; then
-    echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
-    echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
-    echo ""
-  fi
 fi
 
-success "Upgrade applied. PR is open and ready for team review — no gh CLI needed."
+echo -e "  ${DIM}  Press ENTER to run ▶ (full advisor output streams live — including PR URL or auth error)${RESET}"
+read -r
+echo -e "${DIM}  ────────────────────────────── output ──────────────────────────────────${RESET}"
+
+# Capture full output — no filtering so PR URL and auth errors are always visible
+ADVISOR_OUT=$(mktemp)
+set +e
+mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8' 2>&1 \
+  | tee "$ADVISOR_OUT" \
+  | grep -v -E "^\[INFO\] Downloading|^\[INFO\] Downloaded|Progress \(|^\[INFO\] Scanning|^\[INFO\] Building tse|^\[INFO\] from pom|^\[INFO\] -{3}|^\[INFO\] [[:space:]]*$" \
+  | sed 's/^\[INFO\] /  /g; s/^\[ERROR\] /  ❌ /g; s/^\[WARNING\] /  ⚠️  /g'
+set -e
+
+echo -e "${DIM}  ─────────────────────────────────────────────────────────────────────────${RESET}"
+echo ""
+
+# Extract and highlight the PR URL if advisor created one
+PR_URL=$(grep -o 'https://github\.com[^ ]*pull[^ "]*' "$ADVISOR_OUT" 2>/dev/null | head -1 || true)
+rm -f "$ADVISOR_OUT"
+
+if [ -n "$PR_URL" ]; then
+  echo -e "  ${GREEN}${BOLD}  🔗 Pull Request opened:${RESET}"
+  echo -e "  ${CYAN}${BOLD}     $PR_URL${RESET}"
+  echo ""
+  success "Upgrade applied. PR is open and ready for team review — no gh CLI needed."
+else
+  echo -e "  ${YELLOW}  ℹ️  No PR was created (token not set or auth failed).${RESET}"
+  echo -e "  ${DIM}     Set the token and re-run to open the PR:${RESET}"
+  echo -e "  ${BLUE}     \$${RESET} export GIT_TOKEN_FOR_PRS=ghp_your_token"
+  echo -e "  ${BLUE}     \$${RESET} mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'"
+  echo ""
+  success "Upgrade steps applied locally — code is ready for PR."
+fi
 pause
 
 # ─── Step 6: Verify build ─────────────────────────────────────────────────────
