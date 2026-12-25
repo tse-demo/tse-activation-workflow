@@ -1,8 +1,21 @@
-# TSE Activation Workflow — Demo App
+# TSE Activation Workflow — Spring App Upgrade Demo
 
-A Spring Boot demo application used to showcase the **Broadcom Spring Enterprise** upgrade workflow using JFrog Artifactory and the App Advisor Maven plugin.
+> **Persona:** Developer  
+> **Demo type:** Automated Spring Boot upgrade using Broadcom App Advisor  
+> **Prerequisite:** Platform/admin team has already configured JFrog Artifactory with the Spring Enterprise repository mirror
 
-The app is intentionally built on **Spring Boot 2.7.3** (end of support) to demonstrate an automated upgrade to Spring Boot 3.x and beyond using App Advisor.
+This demo shows how a **developer** upgrades a Spring Boot application from version 2.7.3 to 4.x using the App Advisor Maven plugin — without leaving the Maven workflow, without installing any extra tooling, and with all commercial upgrade recipes served securely from the company's internal Artifactory instance.
+
+---
+
+## What This Demo Shows
+
+| | |
+|--|--|
+| **Who it's for** | Developers — the person who owns the app and runs the upgrade |
+| **Platform assumption** | Artifactory + Spring Enterprise already set up by the platform team |
+| **Upgrade path** | Spring Boot 2.7.3 (Java 11) → 4.2.x (Java 17), 9 incremental steps |
+| **Key message** | One Maven plugin, zero extra tooling — upgrade runs as a standard `mvn` command |
 
 ---
 
@@ -10,10 +23,12 @@ The app is intentionally built on **Spring Boot 2.7.3** (end of support) to demo
 
 | Property | Value |
 |----------|-------|
-| Spring Boot | 2.7.3 (demo baseline) |
+| Spring Boot | 2.7.3 (demo baseline — end of commercial support) |
 | Java | 11 (upgraded to 17 by App Advisor) |
 | Build tool | Maven |
 | API | REST — Books CRUD (`/api/books`) |
+
+The app intentionally uses `javax.validation.*` and `javax.servlet.*` imports so the **javax → jakarta migration** is visibly demonstrated when App Advisor upgrades to Spring Boot 3.x.
 
 ### Endpoints
 
@@ -21,19 +36,10 @@ The app is intentionally built on **Spring Boot 2.7.3** (end of support) to demo
 |--------|------|-------------|
 | `GET` | `/api/books` | List all books |
 | `GET` | `/api/books/{id}` | Get book by ID |
-| `POST` | `/api/books` | Add a new book |
+| `POST` | `/api/books` | Add a new book (validated) |
+| `DELETE` | `/api/books/{id}` | Delete a book |
 | `GET` | `/actuator/health` | Health check |
-| `GET` | `/actuator/info` | App info (shows Spring Boot version) |
-
-### Run locally
-
-```bash
-mvn spring-boot:run
-# App starts on http://localhost:8080
-
-curl http://localhost:8080/api/books
-curl http://localhost:8080/actuator/health
-```
+| `GET` | `/actuator/info` | App info |
 
 ---
 
@@ -41,7 +47,7 @@ curl http://localhost:8080/actuator/health
 
 | Document | Description |
 |----------|-------------|
-| [Developer Setup Guide](docs/setup-guide.md) | Configure Maven, add the plugin, run upgrades, create PRs |
+| [Developer Setup Guide](docs/setup-guide.md) | Configure Maven, add the plugin, run upgrades, create PRs — with CLI alternative |
 | [Live Demo Script](docs/demo-steps.md) | Step-by-step demo walkthrough with talking points and recovery tips |
 
 ---
@@ -50,9 +56,11 @@ curl http://localhost:8080/actuator/health
 
 ### Prerequisites
 
-- Artifactory is configured with the Spring Enterprise repository mirror (platform team responsibility)
-- `~/.m2/settings.xml` points to your Artifactory Maven virtual repository
-- GitHub PAT with `repo` scope (for `--push` PR creation): `export GIT_TOKEN_FOR_PRS=ghp_your_token`
+| Requirement | Who sets it up |
+|-------------|---------------|
+| JFrog Artifactory with Spring Enterprise mirror | Platform / admin team |
+| `~/.m2/settings.xml` pointing to Artifactory | Developer (one-time) |
+| GitHub PAT with `repo` scope (optional — for PR creation) | Developer |
 
 See [Developer Setup Guide — Section 2](docs/setup-guide.md#2-configure-maven-to-use-artifactory) for the full `settings.xml` template.
 
@@ -60,60 +68,73 @@ See [Developer Setup Guide — Section 2](docs/setup-guide.md#2-configure-maven-
 
 ### Interactive demo (recommended)
 
-Run the full demo in one command. It walks through each step with talking points and waits for you to press **Enter** before running each command — so you can explain to the customer what is about to happen before it happens.
+One command runs the entire demo. It resets the app automatically, walks through each step with talking points, and waits for **Enter** before running each command so you can narrate to the customer.
 
 ```bash
-export GIT_TOKEN_FOR_PRS=ghp_your_github_pat   # needed for PR creation in Step 5
+export GIT_TOKEN_FOR_PRS=ghp_your_github_pat   # optional — for PR creation in Step 6
 ./scripts/spring_app-upgrade-demo.sh
 ```
 
-The script covers all 6 steps automatically:
+#### What the script covers (7 steps)
 
-| Step | What it shows |
-|------|--------------|
-| Prepare | Resets app to Spring Boot 2.7.3 baseline |
-| Step 1 | The app — `pom.xml` at 2.7.3, plugin declaration |
-| Step 2 | Maven dependencies pulling from Artifactory |
-| Step 3 | Full 9-step upgrade plan (`upgrade-plan get`) |
-| Step 4 | First upgrade applied, `git diff` shown (`upgrade-plan apply`) |
-| Step 5 | Remaining steps + GitHub PR opened (`upgrade-plan apply --push`) |
-| Step 6 | Upgraded app compiles clean |
+| Step | What it shows | Key talking point |
+|------|--------------|-------------------|
+| Prepare | Auto-resets app to Spring Boot 2.7.3 baseline, cleans branches | Always starts clean |
+| Step 1 | `pom.xml` at 2.7.3 + `javax.*` imports + plugin declaration | One plugin entry — that's all |
+| Step 2 | Maven deps resolving from Artifactory | Platform-managed, dev has zero direct access to packages.broadcom.com |
+| Step 3 | Full 9-step upgrade plan | Incremental, predictable, transparent |
+| Step 4 | Java 11 → 17 upgrade applied, `git diff` shown | Prerequisite handled automatically |
+| Step 5 | Spring Boot 3.0.x + `javax.*` → `jakarta.*` migration, `git diff` shown | The big visible code change |
+| Step 6 | Remaining steps + `upgrade/spring-boot-4x` branch created + pushed + PR opened | Fits existing developer workflow |
+| Step 7 | App compiles clean on Spring Boot 4.x | Confidence — automated and tested |
+
+#### Branch and PR behaviour in Step 6
+
+| Scenario | What happens |
+|----------|-------------|
+| Remote + token set | Branch pushed with `--set-upstream`, PR opened via App Advisor |
+| Remote set, no token | Branch pushed, manual PR command shown |
+| No remote | Local branch created, all commands to push shown |
+| Git error on branch create | Error printed with exact recovery commands, demo continues |
 
 ---
 
 ### Manual step-by-step
 
-If you prefer to run commands yourself (reset is not automatic here — run `./scripts/spring_app-upgrade-demo-reset.sh` first):
-
-**Show the upgrade plan:**
+Run commands yourself — always run the reset first:
 
 ```bash
+./scripts/spring_app-upgrade-demo-reset.sh
+```
+
+```bash
+# View the upgrade plan
 mvn tanzu-spring:advisor -Dcommand='upgrade-plan get'
-```
 
-**Apply step 1 and show the diff:**
-
-```bash
+# Apply step 1 (Java 11 → 17)
 mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'
-git diff
-```
+git --no-pager diff pom.xml
 
-**Apply remaining steps and open a GitHub PR:**
+# Apply step 2 (Spring Boot 2.7.x → 3.0.x + javax → jakarta)
+mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'
+git --no-pager diff src/
 
-```bash
-export GIT_TOKEN_FOR_PRS=ghp_your_github_pat
-mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push --squash=8'
-gh pr list
+# Apply remaining steps, create branch and push
+mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --squash=8'
+git checkout -b upgrade/spring-boot-4x
+git add -A && git commit -m "chore: upgrade Spring Boot 2.7.3 → 4.x via App Advisor"
+git push --set-upstream origin upgrade/spring-boot-4x
 ```
 
 ---
 
 ### CLI alternative
 
-If you prefer not to use the Maven plugin, the advisor CLI produces identical results:
+The advisor CLI produces identical results without modifying `pom.xml`:
 
 ```bash
 advisor upgrade-plan get -b mvn
+advisor upgrade-plan apply -b mvn
 advisor upgrade-plan apply -b mvn --push
 ```
 
@@ -125,21 +146,21 @@ See [Section 7 — CLI Alternative](docs/setup-guide.md#7-cli-alternative) for i
 
 ```
 tse-activation-workflow/
-├── pom.xml                          # Spring Boot 2.7.3 + tanzu-spring-maven-plugin
+├── pom.xml                                    # Spring Boot 2.7.3 + tanzu-spring-maven-plugin
 ├── scripts/
-│   ├── spring_app-upgrade-demo.sh                      # Interactive demo — runs all steps with prompts
-│   └── spring_app-upgrade-demo-reset.sh                # Reset app to 2.7.3 baseline before each demo
+│   ├── spring_app-upgrade-demo.sh             # Interactive demo — 7 steps with prompts
+│   └── spring_app-upgrade-demo-reset.sh       # Reset to 2.7.3 baseline + clean branches
 ├── src/
 │   └── main/
 │       ├── java/com/broadcom/demo/
 │       │   ├── TseActivationWorkflowApplication.java
-│       │   ├── BookController.java
-│       │   └── Book.java
+│       │   ├── BookController.java            # Uses javax.servlet.* + javax.validation.*
+│       │   └── Book.java                      # Uses javax.validation.constraints.*
 │       └── resources/
 │           └── application.properties
 └── docs/
-    ├── setup-guide.md               # Developer guide for upgrade workflow
-    └── demo-steps.md                # Live demo script with talking points
+    ├── setup-guide.md                         # Developer guide (Maven plugin + CLI)
+    └── demo-steps.md                          # Live demo script with talking points
 ```
 
 ---
@@ -147,34 +168,46 @@ tse-activation-workflow/
 ## Upgrade Workflow Overview
 
 ```
-Spring Boot 2.7.3 (Java 11)
+Spring Boot 2.7.3 (Java 11)  — javax.* imports
          │
          ▼  mvn tanzu-spring:advisor -Dcommand='upgrade-plan get'
-   9-step upgrade plan generated
+   9-step upgrade plan: 2.7.x → 4.2.x
          │
-         ▼  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'  (Step 1)
-   Spring Boot 2.7.x → 3.0.x  +  Java 11 → 17
+         ▼  upgrade-plan apply  (implicit pre-step)
+   Java 11 → 17
          │
-         ▼  mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'  (Steps 2–9)
-   Spring Boot 3.0 → 3.1 → 3.2 → 3.3 → 3.4 → 3.5 → 4.0 → 4.1 → 4.2
+         ▼  upgrade-plan apply  (Step 1)
+   Spring Boot 2.7.x → 3.0.x
+   javax.* → jakarta.*  (automatic source migration)
          │
-         ▼  --push flag
-   GitHub Pull Request opened automatically
+         ▼  upgrade-plan apply --squash=8  (Steps 2–9)
+   Spring Boot 3.1 → 3.2 → 3.3 → 3.4 → 3.5 → 4.0 → 4.1 → 4.2
+         │
+         ▼  git checkout -b upgrade/spring-boot-4x
+         ▼  git push --set-upstream origin upgrade/spring-boot-4x
+   GitHub branch visible for review
+         │
+         ▼  (optional) mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply --push'
+   GitHub Pull Request opened via App Advisor
 ```
 
-All Maven artifacts — including the commercial upgrade recipes and the advisor CLI binary — are served from your company's Artifactory instance, which mirrors `packages.broadcom.com` via the Spring Enterprise subscription.
+All Maven artifacts — commercial upgrade recipes and the advisor CLI binary — are served from your company's Artifactory instance, which mirrors `packages.broadcom.com` via the Spring Enterprise subscription.
 
 ---
 
 ## Resetting After the Demo
 
 ```bash
-# One command — restores pom.xml and source files to 2.7.3 baseline
 ./scripts/spring_app-upgrade-demo-reset.sh
+```
 
-# Optional: close the PR created during the demo
-gh pr close <pr-number> --delete-branch
+The reset script:
+- Switches to `main` branch
+- Deletes `upgrade/spring-boot-4x` locally and on remote (if pushed)
+- Restores `pom.xml` and all source files from the `demo-start` git tag
+- Cleans `target/` and any advisor temp files
 
-# Run the demo again from scratch
+```bash
+# Run the demo again immediately after reset
 ./scripts/spring_app-upgrade-demo.sh
 ```
