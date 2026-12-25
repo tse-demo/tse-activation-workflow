@@ -98,12 +98,13 @@ echo -e "  ${DIM}This demo shows how developers upgrade Spring Boot apps using${
 echo -e "  ${DIM}commercial upgrade recipes served via JFrog Artifactory.${RESET}"
 echo ""
 echo -e "  ${BOLD}What you will see:${RESET}"
-echo -e "  ${GREEN}  1.${RESET} The demo app at Spring Boot 2.7.3 (end of support)"
+echo -e "  ${GREEN}  1.${RESET} The demo app at Spring Boot 2.7.3 with javax.* imports (end of support)"
 echo -e "  ${GREEN}  2.${RESET} All Maven dependencies pulled from Artifactory"
 echo -e "  ${GREEN}  3.${RESET} Upgrade plan generated automatically (9 steps, 2.7 → 4.2)"
-echo -e "  ${GREEN}  4.${RESET} First upgrade step applied — source code migrated automatically"
-echo -e "  ${GREEN}  5.${RESET} Remaining steps applied and GitHub PR opened"
-echo -e "  ${GREEN}  6.${RESET} Upgraded app compiles and builds clean"
+echo -e "  ${GREEN}  4.${RESET} Step 1 applied: Java 11 → 17"
+echo -e "  ${GREEN}  5.${RESET} Step 2 applied: Spring Boot 3.0.x + javax → jakarta migration"
+echo -e "  ${GREEN}  6.${RESET} Remaining steps applied and GitHub PR opened"
+echo -e "  ${GREEN}  7.${RESET} Upgraded app compiles and builds clean"
 echo ""
 echo -e "  ${DIM}  Press ENTER at each step to run the command and see live output.${RESET}"
 echo ""
@@ -163,33 +164,47 @@ show_then_run_mvn "Generate the upgrade plan" \
 success "9-step plan detected: Spring Boot 2.7.x → 4.2.x  |  Spring Framework 5.3.x → 7.1.x"
 pause
 
-# ─── Step 4: Apply step 1 ─────────────────────────────────────────────────────
-header "Step 4 of 6 — Apply Step 1 (Spring Boot 2.7.x → 3.0.x)"
+# ─── Step 4a: Apply step 1 — Java upgrade ────────────────────────────────────
+header "Step 4 of 7 — Apply Step 1: Java 11 → 17 (prerequisite for Spring Boot 3)"
 
-talking_point "Now we apply the first upgrade step. App Advisor runs OpenRewrite recipes that rewrite source code, update imports, migrate deprecated APIs, and fix configuration automatically. Watch the live progress below."
+talking_point "Spring Boot 3.x requires Java 17. App Advisor handles this automatically as the first step — no manual pom.xml edits needed."
 
-show_then_run_mvn "Apply the first upgrade step" \
+show_then_run_mvn "Apply step 1: Java version upgrade" \
+  "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'"
+
+show_then_run "Show what changed" \
+  "git diff pom.xml"
+
+success "Java upgraded from 11 to 17 — ready for Spring Boot 3."
+pause
+
+# ─── Step 4b: Apply step 2 — Spring Boot + javax→jakarta ─────────────────────
+header "Step 5 of 7 — Apply Step 2: Spring Boot 2.7.x → 3.0.x + javax → jakarta migration"
+
+talking_point "This is the most significant step. Spring Boot 3 moves from Java EE (javax.*) to Jakarta EE (jakarta.*). Every import, annotation, and API reference is rewritten automatically by OpenRewrite recipes. Watch the live progress below."
+
+show_then_run_mvn "Apply step 2: Spring Boot upgrade + source code migration" \
   "mvn tanzu-spring:advisor -Dcommand='upgrade-plan apply'"
 
 echo -e "  ${BOLD}Files changed by the upgrade:${RESET}"
 show_then_run "Show changed files" \
-  "git diff --stat"
+  "git diff HEAD~0 --stat"
 
-show_then_run "Show exact changes in pom.xml" \
+show_then_run "Show Spring Boot version bump in pom.xml" \
   "git diff pom.xml"
 
-show_then_run "Show exact changes in source files" \
+show_then_run "Show javax → jakarta migration in source files" \
   "git diff src/"
 
-talking_point "Spring Boot bumped from 2.7.3 to 3.0.x, Java from 11 to 17, controller updated for Spring 6's routing changes — all automatic."
+talking_point "Every javax.validation, javax.servlet import rewritten to jakarta — automatically. This is what would take a developer days to do manually across a large codebase."
 
-success "Step 1 applied cleanly."
+success "Spring Boot 3.0.x applied. Source code fully migrated to Jakarta EE."
 pause
 
 # ─── Step 5: Apply remaining + PR ─────────────────────────────────────────────
-header "Step 5 of 6 — Apply Remaining Steps + Open a GitHub PR"
+header "Step 6 of 7 — Apply Remaining Steps + Open a GitHub PR"
 
-talking_point "Now apply all remaining upgrade steps and open a Pull Request automatically. The --push flag creates the branch, pushes to GitHub, and opens the PR. The --squash flag combines all steps into a single reviewable commit."
+talking_point "Now apply all remaining upgrade steps and open a Pull Request automatically. The --push flag creates the branch, pushes to GitHub, and opens the PR directly via the GitHub API — no gh CLI needed."
 
 if [ -z "$GIT_TOKEN_FOR_PRS" ]; then
   echo -e "  ${RED}  ⚠️  GIT_TOKEN_FOR_PRS is not set — skipping --push${RESET}"
@@ -238,7 +253,7 @@ success "Upgrade applied. PR is open and ready for team review — no gh CLI nee
 pause
 
 # ─── Step 6: Verify build ─────────────────────────────────────────────────────
-header "Step 6 of 6 — Verify the Upgraded App Builds"
+header "Step 7 of 7 — Verify the Upgraded App Builds"
 
 talking_point "The app is now on the latest Spring Boot. Let's confirm everything compiles cleanly — this is what confidence in an automated upgrade looks like."
 
