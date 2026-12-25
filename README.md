@@ -10,6 +10,15 @@ Configure JFrog Artifactory to proxy Broadcom's commercial Spring Enterprise reg
 
 > See [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md)
 
+**Discovery questions to ask the platform team:**
+
+1. How do your development teams currently get access to commercial or licensed Maven artifacts — do you have a central artifact repository like Artifactory or Nexus, or do developers pull directly from vendor registries?
+2. When Broadcom releases a security patch for Spring Boot, how long does it typically take for that patch to reach your developers' builds — and who is responsible for making that happen?
+3. Do you have policies around what external registries developers are allowed to reach from their workstations or CI pipelines — for example, is `packages.broadcom.com` reachable, or does everything have to go through an internal proxy?
+4. How do you currently manage credentials and tokens for vendor artifact registries — are they stored per-developer, in CI secrets, or centrally in something like Vault?
+5. If a commercial artifact token expires or a vendor registry changes, how do you find out — and how many places do you have to update to restore access across all teams?
+6. Are any of your build environments air-gapped or in a restricted network segment where outbound access to vendor registries is not permitted?
+
 ---
 
 ### Developer: Spring Boot Upgrade Demo
@@ -18,7 +27,29 @@ Upgrade a Spring Boot application from 2.7.3 to 4.x using the App Advisor Maven 
 
 > See [Developer Setup Guide](docs/setup-guide.md) · Run `./scripts/spring_app-upgrade-demo.sh`
 
+**Discovery questions to ask the development team:**
+
+1. What versions of Spring Boot are your applications currently running — and do you know which ones are past their open-source or commercial support end date?
+2. When was the last time you upgraded Spring Boot in a production application — how long did it take, and what was the hardest part of that process?
+3. Have you encountered the javax → jakarta namespace migration yet? If so, how did you handle it — manually, with a migration tool, or did you hold back on upgrading to Spring Boot 3.x because of it?
+4. How do you currently stay on top of Spring security advisories — do you have a process for getting CVE patches into production quickly, or does it typically wait for the next planned upgrade cycle?
+5. When you upgrade a Spring Boot dependency, how confident are you that nothing else breaks — do you have enough test coverage to catch regressions introduced by a framework upgrade?
+6. If you could upgrade Spring Boot in one command without breaking your codebase, what would need to be true about the output for you to trust it enough to open a PR — a full diff, a build that passes, something else?
+
 ---
+
+### CISO / Architect: Security Posture & Organizational Practices
+
+Understand how the organization governs open-source software risk, responds to vulnerabilities in production frameworks, and enforces compliance across development teams — without getting into implementation details.
+
+**Discovery questions to ask the CISO or architect:**
+
+1. When a critical CVE is disclosed in a widely-used framework like Spring Boot, what does your current process look like for identifying every application in production that is affected — and what is your expected time from disclosure to patched build in production?
+2. Do you have a formal policy around end-of-life open-source components — when a framework like Spring Boot 2.x reaches OSS end-of-life, what is the organizational expectation for teams still running it, and who owns that remediation?
+3. How does your organization currently approach software supply chain risk — do you have visibility into where your Java runtime dependencies originate, and are there any requirements around provenance attestation or SBOM for the software your teams ship?
+4. What is your governance model for approving which versions of open-source frameworks are permitted in production — is that centrally enforced, left to individual teams, or somewhere in between?
+5. If you think about your current Spring Boot application estate, how confident are you in your ability to get a consistent security patch across all affected services within a defined SLA — and what are the organizational or technical barriers that make that hard today?
+6. When your teams take a dependency on commercial software to close a gap that open source doesn't cover, how do you typically think about the trade-off between the cost of the subscription and the cost of the risk you are carrying without it?
 
 ---
 
@@ -26,6 +57,7 @@ Upgrade a Spring Boot application from 2.7.3 to 4.x using the App Advisor Maven 
 
 | I am... | Start here |
 |---------|-----------|
+| **CISO / Architect** — evaluating security posture and org practices | Discovery questions above · [Platform Guide overview](docs/artifactory-setup-guide.md#1-overview) |
 | **Platform Admin** — setting up Artifactory for my team | [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md) |
 | **Developer** — upgrading a Spring Boot app | [Developer Setup Guide](docs/setup-guide.md) then run `./scripts/spring_app-upgrade-demo.sh` |
 | **Presenter** — running the demo live for a customer | [Live Demo Script](docs/demo-steps.md) then run `./scripts/spring_app-upgrade-demo.sh` |
