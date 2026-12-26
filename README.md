@@ -1,96 +1,22 @@
 # TrueSource Spring Activation Workflow
 
-End-to-end TrueSource Spring Enterprise demo — from customer discovery through platform setup to developer-facing Spring Boot upgrade using Broadcom App Advisor and JFrog Artifactory.
+End-to-end post-sales activation demo covering two Broadcom TrueSource products — **TrueSource Spring Enterprise** (commercial Spring Boot patches and App Advisor upgrade tooling) and **TrueSource Trusted Artifacts** (curated, SLSA-attested open-source software images for RabbitMQ, PostgreSQL, Redis, Kafka, and more).
 
 ---
 
 ## Customer Discovery
 
-Use these questions before the demo to understand where the customer is today and surface pain points that TrueSource Spring Enterprise addresses.
+Run these workshops before the demo to understand where the customer is today and surface the pain points TrueSource Spring Enterprise addresses. Each persona has its own discovery guide with categorized questions, follow-up prompts, and a notes table.
 
----
+| Persona | Products | Focus Areas | Discovery Guide |
+|---------|---------|------------|-----------------|
+| **CISO / Architect** | Spring Enterprise · Trusted Artifacts | CVE response · OSS and container image security · supply chain and compliance · risk governance | [CISO Discovery](docs/customer-discovery.md#persona-1-ciso--architect) |
+| **Platform Admin** | Spring Enterprise · Trusted Artifacts | Artifact and image CVE tracking · container image distribution (RMQ, Postgres, Redis, Kafka) · access control · credential management · ⚠️ CVE dashboard · ⚠️ TrueSource Hub + Artifactory integration · ⚠️ Git deployment | [Platform Admin Discovery](docs/customer-discovery.md#persona-2-platform-admin) |
+| **Developer** | Spring Enterprise | CVE awareness tools · Spring Boot upgrade experience and blockers · workflow and confidence · ⚠️ CVE dashboard · ⚠️ TrueSource Hub · ⚠️ Git deployment | [Developer Discovery](docs/customer-discovery.md#persona-3-developer) |
 
-### CISO / Architect
+> ⚠️ **WIP sections** in Platform Admin and Developer discovery: CVE dashboard walk-through, TrueSource Hub integration with Artifactory, and Git deployment steps. Placeholder tables are in the discovery doc — details to be added.
 
-Strategic questions about how the organization manages security risk across the full open-source software estate — not just application frameworks, but middleware, container images, and databases too. Not about configuration, but about how the organization governs, tracks, and responds to risk at scale.
-
-#### CVE Awareness and Response
-
-1. What tools does your organization use today to track CVEs across your application portfolio — are you on something like Snyk, Black Duck, Mend (WhiteSource), Veracode, or JFrog Xray, and do those tools give you a consolidated dashboard across all services or is visibility fragmented by team or technology stack?
-2. When a high-severity CVE hits a widely-used component — Log4Shell-style, affecting every Java service — how long does it currently take to go from "we know about this" to "every affected workload has the patch in production"? What is the single biggest bottleneck in that timeline?
-3. How does your security team find out that a new CVE affects your production systems — do you rely on tool alerts, NVD feeds, vendor advisories, or does it typically surface from a developer or a third-party audit first?
-
-#### Open Source Software and Container Image Security
-
-4. Beyond Java frameworks, how do you manage CVE exposure across the open-source middleware your applications depend on — components like RabbitMQ, PostgreSQL, Redis, Kafka, or Nginx — and do you have the same level of visibility and SLA for patching those as you do for application code?
-5. When your teams pull container images for middleware — a PostgreSQL image for a database, a RabbitMQ image for messaging, a Redis image for caching — do you know where those images originate, whether they are regularly patched, and who owns remediation when a critical CVE is found in one of them?
-6. Do you have a standard for which image sources your teams are approved to use — official Docker Hub images, Bitnami curated images, Red Hat UBI-based, or internally built — and is that standard enforced by policy or tooling, or is it advisory?
-7. How do you currently get visibility into CVEs in the base OS layers of the container images running in your environment — are images scanned at build time, at the registry, or at runtime, and who acts on those findings?
-
-#### Software Supply Chain and Compliance
-
-8. Do you have a software bill of materials (SBOM) for both your application code and the container images it runs alongside — and if a regulator asked today which versions of PostgreSQL or RabbitMQ are running in production, how quickly could you produce that answer?
-9. How do you currently handle the gap between when an open-source project reaches end-of-life and when your teams have fully migrated off it — do you have a commercial support arrangement for any of those components, or are they running on unsupported upstream versions?
-10. Are there compliance frameworks driving your software security requirements — PCI-DSS, SOC 2, FedRAMP, DORA, or internal standards — and if so, how does unsupported or unpatched open-source software in production get treated in those audits?
-
-#### Risk and Governance
-
-11. What is your governance model for which versions of open-source frameworks and images are approved for production use — is there a central policy enforced by tooling, an advisory list teams are expected to follow, or is it left to each team to decide?
-12. When you look at the cost side of commercial software subscriptions versus the risk of running unsupported or unpatched open-source components across your stack, how does that trade-off conversation land with your leadership — is security risk quantified financially, or is it still treated as a qualitative concern?
-
----
-
-### Platform Admin
-
-Questions about CVE visibility in the artifact and image pipeline, scanning integration, patch distribution, and how the platform team controls what software versions reach developers — across both Maven artifacts and container images.
-
-#### CVE Tracking and Artifact Security
-
-1. Do you have a vulnerability scanning tool integrated with your artifact repository — for example JFrog Xray, Snyk Container, or Black Duck — and does it automatically flag CVEs in the Maven artifacts and container images your teams are pulling, or is scanning a separate manual step?
-2. When a CVE is found in a component that multiple teams are actively using — a Spring Boot version, a PostgreSQL image, a RabbitMQ image — what does your current remediation workflow look like? Do you block the vulnerable artifact in the repo, notify teams, raise a ticket in JIRA or ServiceNow, or some combination?
-3. How do you get visibility into which teams and applications are pulling which versions of a given component from your repository — do you have usage dashboards showing who is on a vulnerable version, or is that visibility not currently available?
-
-#### Container Image and Middleware Distribution
-
-4. How do your teams currently get container images for open-source middleware like RabbitMQ, PostgreSQL, Redis, or Kafka — do they pull directly from Docker Hub or Bitnami, do you mirror them in an internal registry, or do you build your own images?
-5. Do you have a container image registry — such as Artifactory, Harbor, or Amazon ECR — where teams are expected to pull images from, similar to how you proxy Maven artifacts? Or is there a gap in governance there compared to your artifact management maturity?
-6. Do you use curated image distributions like Bitnami for your middleware components, or upstream official images — and are you aware of the differences in patching cadence, CVE coverage, and provenance guarantees between them?
-7. When a new CVE is published for an image you are distributing internally — say a PostgreSQL 15 image with a known exploit — what is your process for getting teams moved to a patched version, and do you have the ability to block the vulnerable image at the registry level?
-8. How do you ensure that the images in your internal registry stay current — is there a scheduled pull from upstream with automated scanning, or is it manual and reactive when a CVE is reported?
-
-#### Access Control and Patch Distribution
-
-9. How do your development teams currently get access to commercial or licensed Maven artifacts — do you have a central repository like Artifactory or Nexus routing everything, or do developers pull directly from vendor registries like `packages.broadcom.com`?
-10. Do you have policies around what external registries developers or CI pipelines are allowed to reach directly — and are those policies enforced at the network level, by repository configuration, or on the honor system?
-11. When a commercial vendor releases a security patch — say Broadcom releases a patched Spring Boot version or a patched Bitnami image — how long does it take for that patch to be available to your developers, and who is responsible for making that happen?
-
-#### Credential and Token Management
-
-12. How do you currently manage credentials and tokens for vendor artifact and image registries — are they stored per-developer, in CI pipeline secrets, or centrally in something like HashiCorp Vault or AWS Secrets Manager?
-13. Are any of your build or runtime environments air-gapped or in a restricted network segment where outbound access to vendor registries is blocked — and if so, how do teams there get access to commercial security patches and curated images today?
-
----
-
-### Developer
-
-Questions about CVE awareness in the daily workflow, the lived experience of Spring Boot upgrades, security patch pressure from the team, and what trustworthy tooling looks like from the developer's perspective.
-
-#### CVE Awareness and Dependency Tracking
-
-1. How do you currently find out that a CVE affects one of your Spring Boot dependencies — do you have a tool like Dependabot, Snyk, OWASP Dependency Check, or Renovate Bot running against your repos, or does it typically come from a security team alert or a colleague?
-2. When a CVE alert does surface, what does your triage process look like — do you have a dashboard showing severity, affected versions, and fix availability, or is it a manual investigation each time to understand the blast radius and what version you need to move to?
-3. How does a security-driven upgrade land in your sprint — does it come through as a ticket from the security team with a deadline, does it get raised in a code scan report, or is it left to developers to self-identify and prioritize?
-
-#### Upgrade Experience and Blockers
-
-4. What versions of Spring Boot are your services currently running — and when you look across your portfolio, do you have a clear picture of which ones are past OSS end-of-life or approaching it?
-5. When was the last time you upgraded Spring Boot in a production service — how long did it take end-to-end, and what was the part that slowed you down the most — dependency conflicts, the javax → jakarta migration, test failures, or something else?
-6. Have you hit the javax → jakarta namespace migration yet? If so, how did you handle the source code changes — manually find-and-replace, a migration tool, or did you deliberately stay on Spring Boot 2.x to avoid it?
-
-#### Confidence and Workflow Fit
-
-7. When you do a framework upgrade, how do you validate nothing broke — do you have enough automated test coverage to feel confident, or is there manual testing involved before you open a PR?
-8. If a tool produced a full upgrade diff — `pom.xml` changes plus source file migrations — and the build passed cleanly, would that be enough to open a PR, or would you need something else before you could hand it to a reviewer?
+> See [Customer Discovery Workshop](docs/customer-discovery.md) for the full workshop guide — per-persona question tables with follow-up prompts, notes columns, RAG status tracking, and an overall discovery summary template to map pain to TrueSource capabilities.
 
 ---
 
@@ -118,6 +44,7 @@ Questions about CVE awareness in the daily workflow, the lived experience of Spr
 
 | Document | Persona | Description |
 |----------|---------|-------------|
+| [Customer Discovery Workshop](docs/customer-discovery.md) | TSE / Account Team | Post-sales discovery guide — categorized question tables with follow-up prompts for CISO, Platform Admin, and Developer |
 | [Platform Guide — Artifactory + TrueSource Spring Enterprise Registry](docs/artifactory-setup-guide.md) | Platform Admin | Configure Artifactory to proxy the TrueSource Spring Enterprise registries — prerequisite for the developer workflow |
 | [Developer Setup Guide](docs/setup-guide.md) | Developer | Configure Maven, add the plugin, run upgrades, create PRs — with CLI alternative |
 | [Live Demo Script](docs/demo-steps.md) | Presenter | Step-by-step demo walkthrough with talking points and recovery tips |
